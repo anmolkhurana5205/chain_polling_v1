@@ -13,6 +13,7 @@ function App() {
   const [remainingTime, setRemainingTime] = useState(null);
   const [candidates, setCandidates] = useState([]);
   const [number, setNumber] = useState("");
+  const [votingDone, setVotingDone] = useState(false);
 
   useEffect(() => {
     getCandidates();
@@ -32,10 +33,38 @@ function App() {
     };
   }, []);
 
+  async function canVote() {
+    const provider = new ethers.providers.Web3Provider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
+    const signer = provider.getSigner();
+    const contractInstance = new ethers.Contract(
+      contractAddress,
+      contractAbi,
+      signer
+    );
+    const voteStatus = await contractInstance.voters(await signer.getAddress());
+    setVotingDone(voteStatus);
+  }
+
+  async function vote() {
+    const provider = new ethers.providers.Web3Provider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
+    const signer = provider.getSigner();
+    const contractInstance = new ethers.Contract(
+      contractAddress,
+      contractAbi,
+      signer
+    );
+    const tx = await contractInstance.vote(number);
+    await tx.wait();
+    canVote();
+  }
+
   function handleAccountsChanged(accounts) {
     // MetaMask passes an array called accounts, which contains all the accounts currently accessible in MetaMask (usually just one).
     if (accounts.length > 0 && account !== accounts[0]) {
       setAccount(accounts[0]);
+      canVote();
     } else {
       setIsConnected(false);
       setAccount(null);
@@ -84,7 +113,7 @@ function App() {
       return {
         index: index,
         name: candidate.name,
-        voteCount: candidate.voteCount,
+        voteCount: Number(candidate.voteCount),
       };
     });
     setCandidates(formattedCandidates);
@@ -119,6 +148,7 @@ function App() {
         });
 
         console.log(accountsList);
+        canVote();
       } catch (err) {
         console.error(err);
       }
@@ -140,6 +170,8 @@ function App() {
           remainingTime={remainingTime}
           number={number}
           handleNumberChange={handleNumberChange}
+          vote={vote}
+          votingDone={votingDone}
         />
       ) : (
         <Login connectWallet={connectWallet} />

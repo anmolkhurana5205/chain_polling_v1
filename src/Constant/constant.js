@@ -1,4 +1,4 @@
-const contractAddress = "0xD4cd658dAF224fB00B2a870b8AF0F0B86e7690eA";
+const contractAddress = "0x08cC298EBaF23457920277B413A86a9505425ae7";
 
 const contractAbi = [
   {
